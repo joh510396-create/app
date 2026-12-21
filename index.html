@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>발자국 영수증</title>
-<meta name="claude:search" content="장소에 도착할 때마다 버튼을 눌러 머문 시간을 기록하는 모바일 웹앱입니다. 하루 동안 어디에 얼마나 머물렀는지를 가게 영수증처럼 정리해 보여 줍니다. 밝고 깔끔한 바탕에 흰 영수증 종이, 하단 탭(오늘, 영수증, 설정)이 있는 생활 기록 앱이자 체류 시간 타이머입니다.">
+<meta name="claude:search" content="장소에 도착할 때마다 버튼을 눌러 머문 시간을 기록하는 모바일 웹앱입니다. 하루 동안 어디에 얼마나 머물렀는지를 가게 영수증처럼 정리해 보여 줍니다. 장소마다 한 일을 품목처럼 적고, 영수증을 이미지로 저장할 수 있습니다. 밝고 깔끔한 바탕에 흰 영수증 종이, 하단 탭(오늘, 영수증, 설정)이 있는 생활 기록 앱이자 체류 시간 타이머입니다.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -125,6 +125,23 @@ section[hidden]{display:none}
 .times input{width:100%;font-size:16px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;z-index:45;max-width:calc(100% - 32px);font-size:14px;box-shadow:0 8px 24px rgb(0 0 0/.18)}
 #toast[hidden]{display:none}
+.it{display:block;font-size:13px;font-weight:400;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p{display:block}
+.now .todo{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.now .todo span{background:rgb(255 255 255/.12);border-radius:999px;padding:4px 11px;font-size:13px}
+.now .addit{margin-top:12px;min-height:40px;padding:0 14px;border-radius:999px;background:rgb(255 255 255/.14);color:inherit;font-size:14px;font-weight:600}
+.itbox{margin-top:16px}
+.itbox .lb{font-size:13px;color:var(--soft);margin-bottom:6px}
+.itbox .chips{margin:0 0 8px}
+.itbox .chip.x{background:var(--pinkbg);color:var(--pink)}
+.rc .r.item{padding:1px 0 1px 14px;color:var(--soft);font-size:13px}
+#imgView{position:fixed;inset:0;z-index:60;background:rgb(0 0 0/.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px))}
+#imgView[hidden]{display:none}
+#imgView img{max-width:100%;max-height:70vh;border-radius:6px;box-shadow:0 10px 30px rgb(0 0 0/.4);-webkit-touch-callout:default}
+#imgView p{color:#fff;margin:0;font-size:15px;text-align:center}
+#imgView .row{display:flex;gap:10px;width:100%;max-width:360px}
+#imgView button{flex:1;border-radius:14px;font-weight:600;font-size:16px;min-height:50px;background:#fff;color:#141417}
+#imgView #imgShare{background:var(--pink);color:#fff}
 #toast button{color:var(--pink);font-weight:700;min-height:36px;padding:0 8px}
 </style>
 </head>
@@ -159,7 +176,8 @@ section[hidden]{display:none}
     </div>
     <div class="rc" id="receipt"></div>
     <div class="btns">
-      <button class="btn dk" id="copyRc">영수증 글로 복사하기</button>
+      <button class="btn dk" id="saveImg">이미지로 저장하기</button>
+      <button class="btn" id="copyRc">글로 복사하기</button>
     </div>
   </section>
 
@@ -204,6 +222,11 @@ section[hidden]{display:none}
     <p id="shSub">장소 이름을 적거나 아래에서 골라 주세요.</p>
     <input type="text" id="shPlace" maxlength="16" placeholder="예: 동네 카페" autocomplete="off">
     <div class="chips" id="shChips"></div>
+    <div class="itbox">
+      <div class="lb">여기서 한 일 (영수증에 품목으로 찍혀요)</div>
+      <div class="chips" id="shItems"></div>
+      <div class="addrow" style="margin-top:0"><input type="text" id="shItem" maxlength="20" placeholder="예: 책 30쪽, 운동 30분" autocomplete="off"><button type="button" id="shItemAdd">추가</button></div>
+    </div>
     <div class="times" id="shTimes" hidden>
       <label>도착 <input type="time" id="shStart"></label>
       <label>떠남 <input type="time" id="shEnd"></label>
@@ -215,6 +238,7 @@ section[hidden]{display:none}
     </div>
   </form>
 </div>
+<div id="imgView" hidden><img id="imgOut" alt="영수증 이미지"><p id="imgHint">이미지를 길게 눌러 사진에 저장하세요</p><div class="row"><button id="imgShare" hidden>저장 · 공유</button><button id="imgClose">닫기</button></div></div>
 <div id="toast" hidden><span id="toastMsg"></span><button id="toastUndo">되돌리기</button></div>
 
 <script>
@@ -255,32 +279,38 @@ for(const b of document.querySelectorAll('nav button'))b.addEventListener('click
 /* today */
 function drawToday(){
   const l=live(),list=ofDay(todayKey());
-  $('nowBox').innerHTML=l?`<div class="now"><div class="lbl"><span class="blink live">●</span> 지금 머무는 곳</div><div class="place">${esc(l.place)}</div><div class="timer" id="tick">${clock(Date.now()-l.start)}</div><div class="since">${hm(l.start)}에 도착</div></div>`
+  $('nowBox').innerHTML=l?`<div class="now"><div class="lbl"><span class="blink live">●</span> 지금 머무는 곳</div><div class="place">${esc(l.place)}</div><div class="timer" id="tick">${clock(Date.now()-l.start)}</div><div class="since">${hm(l.start)}에 도착</div>${(l.items||[]).length?`<div class="todo">${l.items.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}<button class="addit" data-edit="${l.id}">+ 여기서 한 일 적기</button></div>`
    : list.length?'':`<div class="empty"><div class="big">👣</div><b>아직 기록이 없어요</b><span>오늘의 첫 발자국을 남겨 보세요</span></div>`;
   $('leave').hidden=!l;
   $('arrive').textContent=l?'🐾 다른 곳에 도착했어요!':'🐾 여기 도착했어요!';
-  $('todayList').innerHTML=list.length?[...list].reverse().map(s=>`<li data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.place)} 고치기"><span class="t">${hm(s.start)}</span><span class="p">${esc(s.place)}</span><span class="d${s.end==null?' live':''}">${s.end==null?'머무는 중':dur(s.end-s.start)}</span></li>`).join('')
+  $('todayList').innerHTML=list.length?[...list].reverse().map(s=>`<li data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.place)} 고치기"><span class="t">${hm(s.start)}</span><span class="p">${esc(s.place)}${(s.items||[]).length?`<small class="it">${esc(s.items.join(' · '))}</small>`:''}</span><span class="d${s.end==null?' live':''}">${s.end==null?'머무는 중':dur(s.end-s.start)}</span></li>`).join('')
    :`<li><span></span><span class="p" style="color:var(--soft)">아직 비어 있어요</span><span></span></li>`;
 }
+$('nowBox').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)openEdit(b.dataset.edit)});
 $('todayList').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)openEdit(li.dataset.id)});
 $('todayList').addEventListener('keydown',e=>{const li=e.target.closest('li[data-id]');if(li&&e.key==='Enter')openEdit(li.dataset.id)});
 setInterval(()=>{const l=live(),t=$('tick');if(l&&t)t.textContent=clock(Date.now()-l.start);if(l&&tab==='receipt'&&rcDay===todayKey()&&Date.now()%30000<1000)drawReceipt()},1000);
 
 /* sheet */
-let mode=null,editId=null;
+let mode=null,editId=null,tmp=[];
+const drawItems=()=>{$('shItems').innerHTML=tmp.map((t,i)=>`<button type="button" class="chip x" data-i="${i}" aria-label="${esc(t)} 빼기">${esc(t)}</button>`).join('')};
+const addItem=()=>{const v=$('shItem').value.trim();if(v)tmp.push(v);$('shItem').value='';drawItems()};
+$('shItemAdd').addEventListener('click',addItem);
+$('shItem').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addItem()}});
+$('shItems').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){tmp.splice(+c.dataset.i,1);drawItems()}});
 function chips(){const used=[...new Set(S.stays.slice().reverse().map(s=>s.place))];const all=[...new Set([...used.slice(0,4),...S.places])].slice(0,12);$('shChips').innerHTML=all.map(p=>`<button type="button" class="chip">${esc(p)}</button>`).join('')}
-$('shChips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;$('shPlace').value=c.textContent;if(mode==='arrive')commit()});
+$('shChips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;$('shPlace').value=c.textContent});
 const toTime=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const fromTime=(base,v)=>{const d=new Date(base);const[h,m]=v.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()};
-function openArrive(){mode='arrive';editId=null;$('shTitle').textContent='어디에 도착했나요?';$('shSub').textContent='장소 이름을 적거나 아래에서 골라 주세요.';$('shPlace').value='';$('shTimes').hidden=true;$('shDel').hidden=true;$('shOk').textContent='도착!';chips();$('sheet').hidden=false;setTimeout(()=>$('shPlace').focus(),50)}
-function openEdit(id){const s=S.stays.find(x=>x.id===id);if(!s)return;mode='edit';editId=id;$('shTitle').textContent='발자국 고치기';$('shSub').textContent='이름이나 시간을 바꿀 수 있어요.';$('shPlace').value=s.place;$('shTimes').hidden=false;$('shStart').value=toTime(s.start);$('shEnd').value=s.end==null?'':toTime(s.end);$('shEnd').disabled=s.end==null;$('shDel').hidden=false;$('shOk').textContent='저장';chips();$('sheet').hidden=false}
+function openArrive(){mode='arrive';editId=null;$('shTitle').textContent='어디에 도착했나요?';$('shSub').textContent='장소 이름을 적거나 아래에서 골라 주세요.';$('shPlace').value='';tmp=[];drawItems();$('shItem').value='';$('shTimes').hidden=true;$('shDel').hidden=true;$('shOk').textContent='도착!';chips();$('sheet').hidden=false;setTimeout(()=>$('shPlace').focus(),50)}
+function openEdit(id){const s=S.stays.find(x=>x.id===id);if(!s)return;mode='edit';editId=id;$('shTitle').textContent='발자국 고치기';$('shSub').textContent='이름, 한 일, 시간을 바꿀 수 있어요.';$('shPlace').value=s.place;tmp=[...(s.items||[])];drawItems();$('shItem').value='';$('shTimes').hidden=false;$('shStart').value=toTime(s.start);$('shEnd').value=s.end==null?'':toTime(s.end);$('shEnd').disabled=s.end==null;$('shDel').hidden=false;$('shOk').textContent='저장';chips();$('sheet').hidden=false}
 const close=()=>{$('sheet').hidden=true;mode=null};
 $('shCancel').addEventListener('click',close);
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 function commit(){
-  const place=$('shPlace').value.trim();if(!place){$('shPlace').focus();return}
-  if(mode==='arrive'){const now=Date.now(),l=live();if(l)l.end=now;S.stays.push({id:uid(),place,start:now,end:null})}
-  else{const s=S.stays.find(x=>x.id===editId);if(s){s.place=place;if($('shStart').value)s.start=fromTime(s.start,$('shStart').value);if(s.end!=null&&$('shEnd').value){let e=fromTime(s.start,$('shEnd').value);if(e<s.start)e+=864e5;s.end=e}}}
+  const place=$('shPlace').value.trim();if(!place){$('shPlace').focus();return}if($('shItem').value.trim())addItem();
+  if(mode==='arrive'){const now=Date.now(),l=live();if(l)l.end=now;S.stays.push({id:uid(),place,start:now,end:null,items:[...tmp]})}
+  else{const s=S.stays.find(x=>x.id===editId);if(s){s.place=place;s.items=[...tmp];if($('shStart').value)s.start=fromTime(s.start,$('shStart').value);if(s.end!=null&&$('shEnd').value){let e=fromTime(s.start,$('shEnd').value);if(e<s.start)e+=864e5;s.end=e}}}
   save();close();drawAll();
 }
 $('sheetForm').addEventListener('submit',e=>{e.preventDefault();commit()});
@@ -294,7 +324,7 @@ $('leave').addEventListener('click',()=>{const l=live();if(!l)return;l.end=Date.
 /* receipt */
 function summary(k){
   const list=ofDay(k),g=new Map();
-  for(const s of list){const ms=endOf(s)-s.start;const o=g.get(s.place)||{place:s.place,n:0,ms:0};o.n++;o.ms+=ms;g.set(s.place,o)}
+  for(const s of list){const ms=endOf(s)-s.start;const o=g.get(s.place)||{place:s.place,n:0,ms:0,items:[]};o.n++;o.ms+=ms;o.items.push(...(s.items||[]));g.set(s.place,o)}
   const items=[...g.values()].sort((a,b)=>b.ms-a.ms);const total=items.reduce((a,b)=>a+b.ms,0);
   return{list,items,total};
 }
@@ -304,8 +334,8 @@ function drawReceipt(){
   const no=k.replace(/-/g,'')+'-'+String(list.length).padStart(3,'0');
   const max=items[0]?.ms||1;
   $('receipt').innerHTML=`<div class="shop">${name?esc(name)+'의 하루':'발자국 영수증'}</div><div class="sub">${esc(dayLabel(k).replace(' 오늘',''))} · 발자국 ${list.length}개</div><hr>`+
-   (items.length?items.map(o=>`<div class="r"><span>${esc(o.place)} <span class="q">×${o.n}</span></span><span>${dur(o.ms)}</span></div><div class="meter"><i style="width:${Math.max(3,o.ms/max*100)}%"></i></div>`).join('')
-   +`<hr><div class="r tot"><span>합계</span><span>${dur(total)}</span></div><div class="r"><span>첫 발자국</span><span>${hm(list[0].start)}</span></div><div class="r"><span>마지막 발자국</span><span>${list.at(-1).end==null?'머무는 중':hm(list.at(-1).end)}</span></div><div class="r"><span>가장 오래 머문 곳</span><span>${esc(items[0].place)}</span></div>`
+   (items.length?items.map(o=>`<div class="r"><span>${esc(o.place)} <span class="q">×${o.n}</span></span><span>${dur(o.ms)}</span></div>${o.items.map(t=>`<div class="r item"><span>· ${esc(t)}</span><span></span></div>`).join('')}<div class="meter"><i style="width:${Math.max(3,o.ms/max*100)}%"></i></div>`).join('')
+   +`<hr><div class="r tot"><span>합계</span><span>${dur(total)}</span></div>${items.some(o=>o.items.length)?`<div class="r"><span>한 일</span><span>${items.reduce((a,o)=>a+o.items.length,0)}개</span></div>`:''}<div class="r"><span>첫 발자국</span><span>${hm(list[0].start)}</span></div><div class="r"><span>마지막 발자국</span><span>${list.at(-1).end==null?'머무는 중':hm(list.at(-1).end)}</span></div><div class="r"><span>가장 오래 머문 곳</span><span>${esc(items[0].place)}</span></div>`
    :`<div style="text-align:center;padding:18px 0;color:var(--soft)">이날은 찍힌 발자국이 없어요</div>`)+
    `<hr><div class="thanks">오늘도 수고했어요 👣</div><div class="bc" aria-hidden="true"></div><div class="bcn">No. ${no}</div>`;
 }
@@ -313,7 +343,50 @@ const shift=n=>{const[y,m,d]=rcDay.split('-').map(Number);const k=dayKey(new Dat
 $('prevDay').addEventListener('click',()=>shift(-1));$('nextDay').addEventListener('click',()=>shift(1));
 async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);toast(ok)}catch(e){toast('복사가 막혔어요. 길게 눌러 직접 복사해 주세요')}}
 $('copyRc').addEventListener('click',()=>{const{list,items,total}=summary(rcDay),name=S.settings.name.trim();
-  const lines=[`🧾 ${name?name+'의 하루':'발자국 영수증'}`,dayLabel(rcDay).replace(' 오늘',''),'------------------',...items.map(o=>`${o.place} ×${o.n}  ${dur(o.ms)}`),'------------------',`합계  ${dur(total)}`,`발자국 ${list.length}개`];copy(lines.join('\n'),'영수증을 복사했어요')});
+  const lines=[`🧾 ${name?name+'의 하루':'발자국 영수증'}`,dayLabel(rcDay).replace(' 오늘',''),'------------------',...items.flatMap(o=>[`${o.place} ×${o.n}  ${dur(o.ms)}`,...o.items.map(t=>`  · ${t}`)]),'------------------',`합계  ${dur(total)}`,`발자국 ${list.length}개`];copy(lines.join('\n'),'영수증을 복사했어요')});
+
+/* image */
+function rcImage(){
+  const{list,items,total}=summary(rcDay),name=S.settings.name.trim(),W=360,P=28,sc=2;
+  const mono='"Nanum Gothic Coding",ui-monospace,monospace',sans='"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif';
+  const ops=[];let y=40;
+  const text=(t,x,o={})=>ops.push(['t',t,x,y,o]);
+  const line=()=>{y+=12;ops.push(['h',y]);y+=22};
+  text(name?name+'의 하루':'발자국 영수증',W/2,{f:'800 22px '+sans,a:'center'});y+=24;
+  text(dayLabel(rcDay).replace(' 오늘','')+' · 발자국 '+list.length+'개',W/2,{f:'12px '+mono,a:'center',c:'#86868c'});line();
+  if(!items.length){text('이날은 찍힌 발자국이 없어요',W/2,{f:'13px '+mono,a:'center',c:'#86868c'});y+=10}
+  const max=items[0]?.ms||1;
+  for(const o of items){text(o.place+'  ×'+o.n,P,{f:'14px '+mono,cut:W-P*2-90});text(dur(o.ms),W-P,{f:'14px '+mono,a:'right'});y+=20;
+    for(const t of o.items){text('· '+t,P+12,{f:'12.5px '+mono,c:'#86868c',cut:W-P*2-12});y+=18}
+    ops.push(['m',y-6,o.ms/max]);y+=14}
+  if(items.length){y-=6;line();
+    text('합계',P,{f:'700 17px '+mono});text(dur(total),W-P,{f:'700 17px '+mono,a:'right'});y+=24;
+    const n=items.reduce((a,o)=>a+o.items.length,0);
+    const rows=[...(n?[['한 일',n+'개']]:[]),['첫 발자국',hm(list[0].start)],['마지막 발자국',list.at(-1).end==null?'머무는 중':hm(list.at(-1).end)],['가장 오래 머문 곳',items[0].place]];
+    for(const[a,b]of rows){text(a,P,{f:'13px '+mono});text(b,W-P,{f:'13px '+mono,a:'right'});y+=20}y-=8}
+  line();text('오늘도 수고했어요',W/2,{f:'13px '+mono,a:'center',c:'#86868c'});y+=18;ops.push(['b',y]);y+=58;
+  text('No. '+rcDay.replace(/-/g,'')+'-'+String(list.length).padStart(3,'0'),W/2,{f:'11px '+mono,a:'center',c:'#86868c'});y+=26;
+  const H=y,M=24,cv=document.createElement('canvas');cv.width=(W+M*2)*sc;cv.height=(H+M*2)*sc;
+  const c=cv.getContext('2d');c.scale(sc,sc);c.fillStyle='#f6f5f2';c.fillRect(0,0,W+M*2,H+M*2);c.translate(M,M);
+  c.fillStyle='#fff';c.beginPath();c.moveTo(0,0);for(let x=0;x<W;x+=12){c.lineTo(x+6,6);c.lineTo(x+12,0)}c.lineTo(W,H);for(let x=W;x>0;x-=12){c.lineTo(x-6,H-6);c.lineTo(x-12,H)}c.closePath();
+  c.shadowColor='rgba(0,0,0,.08)';c.shadowBlur=18;c.shadowOffsetY=6;c.fill();c.shadowColor='transparent';
+  for(const o of ops){
+    if(o[0]==='t'){const[,t,x,yy,f]=o;c.font=f.f;c.fillStyle=f.c||'#141417';c.textAlign=f.a||'left';let s=t;if(f.cut)while(s.length>1&&c.measureText(s).width>f.cut)s=s.slice(0,-2)+'…';c.fillText(s,x,yy)}
+    else if(o[0]==='h'){c.strokeStyle='#c9c8c4';c.setLineDash([4,4]);c.beginPath();c.moveTo(P,o[1]);c.lineTo(W-P,o[1]);c.stroke();c.setLineDash([])}
+    else if(o[0]==='m'){c.fillStyle='#f1f0ec';c.fillRect(P,o[1],W-P*2,3);c.fillStyle='#141417';c.fillRect(P,o[1],Math.max(.03,o[2])*(W-P*2),3)}
+    else if(o[0]==='b'){c.fillStyle='#141417';const bw=200,bx=(W-bw)/2,pat=[2,2,1,3,3,2];let x=bx,i=0;while(x<bx+bw){const w=pat[i%6];if(i%2===0)c.fillRect(x,o[1],w,40);x+=w;i++}}
+  }
+  return cv;
+}
+let imgBlob=null;
+$('saveImg').addEventListener('click',async()=>{
+  try{await document.fonts?.ready}catch(e){}
+  const cv=rcImage();$('imgOut').src=cv.toDataURL('image/png');$('imgView').hidden=false;imgBlob=null;
+  cv.toBlob(b=>{imgBlob=b;try{const f=new File([b],'receipt-'+rcDay+'.png',{type:'image/png'});$('imgShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){$('imgShare').hidden=true}},'image/png');
+});
+$('imgShare').addEventListener('click',async()=>{if(!imgBlob)return;try{await navigator.share({files:[new File([imgBlob],'receipt-'+rcDay+'.png',{type:'image/png'})]})}catch(e){}});
+$('imgClose').addEventListener('click',()=>{$('imgView').hidden=true});
+$('imgView').addEventListener('click',e=>{if(e.target.id==='imgView')$('imgView').hidden=true});
 
 /* settings */
 function drawSettings(){$('setName').value=S.settings.name;$('setSplash').checked=S.settings.splash;$('set24').checked=S.settings.h24;$('placeChips').innerHTML=S.places.map((p,i)=>`<button class="chip x" data-i="${i}" aria-label="${esc(p)} 지우기">${esc(p)}</button>`).join('')||'<span style="color:var(--soft)">비어 있어요</span>'}
