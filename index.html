@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>발자국 영수증</title>
+<meta name="claude:search" content="장소에 도착할 때마다 버튼을 눌러 머문 시간을 기록하는 모바일 웹앱입니다. 하루 동안 어디에 얼마나 머물렀는지를 가게 영수증처럼 정리해 보여 줍니다. 노란 바탕에 흰 영수증 종이, 하단 탭(오늘, 영수증, 설정)이 있는 생활 기록 앱이자 체류 시간 타이머입니다.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="발자국 영수증">
+<meta name="theme-color" content="#ffd23f">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1c1810);--ink:light-dark(#1d1a16,#f6efe0);--soft:light-dark(#5b5141,#bfb49d);--paper:light-dark(#fffdf7,#2a241a);--pink:#ff5a36;--line:light-dark(#e7dcc2,#4a4030);--bar:light-dark(#fff3c4,#3b3220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.jua{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+#app{max-width:560px;margin:0 auto;min-height:100%;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+/* splash */
+#splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px;cursor:pointer}
+#splash[hidden]{display:none}
+#splash h1{font-size:clamp(44px,12vw,64px)}
+#splash p{font-size:19px;margin:14px 0 0}
+#splash small{display:block;margin-top:40px;font-size:15px;color:var(--soft)}
+.walk{font-size:60px;letter-spacing:10px;margin-bottom:22px}
+.walk span{display:inline-block;animation:step 1.6s infinite}
+.walk span:nth-child(2){animation-delay:.4s}.walk span:nth-child(3){animation-delay:.8s}
+@keyframes step{0%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-8px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.walk span,.blink{animation:none!important}}
+/* today */
+header h1{font-size:clamp(34px,9vw,44px)}
+header p{margin:8px 0 0;color:var(--soft);font-size:17px}
+.now{margin-top:20px;background:var(--paper);border-radius:22px;padding:22px 20px;box-shadow:0 6px 0 light-dark(#e2b520,#000)}
+.now .lbl{font-size:14px;color:var(--soft)}
+.now .place{font-family:Jua,sans-serif;font-size:30px;margin-top:2px}
+.now .timer{font-family:"Nanum Gothic Coding",monospace;font-weight:700;font-size:clamp(38px,11vw,52px);letter-spacing:1px;margin-top:6px}
+.now .since{font-size:14px;color:var(--soft)}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.25}}
+.empty{text-align:center;padding:34px 10px 26px}
+.empty .big{font-size:58px}
+.empty b{display:block;font-family:Jua,sans-serif;font-size:24px;font-weight:400;margin-top:6px}
+.empty span{color:var(--soft)}
+.go{display:block;width:100%;margin-top:18px;background:var(--pink);color:#fff;font-family:Jua,sans-serif;font-size:26px;border-radius:999px;padding:18px 20px;box-shadow:0 6px 0 #c23a1c;transition:transform .08s}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #c23a1c}
+.leave{display:block;margin:12px auto 0;color:var(--soft);text-decoration:underline;font-size:15px}
+h2{font-size:24px;margin:30px 0 10px}
+ol.list{list-style:none;margin:0;padding:0;background:var(--paper);border-radius:18px;overflow:hidden}
+ol.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px dashed var(--line)}
+ol.list li:first-child{border-top:0}
+.t{font-family:"Nanum Gothic Coding",monospace;font-size:14px;color:var(--soft)}
+.p{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d{font-family:"Nanum Gothic Coding",monospace;font-weight:700;font-size:15px}
+.live{color:var(--pink)}
+li button.row{all:unset;display:contents;cursor:pointer}
+/* receipt */
+.daynav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+.daynav button{width:48px;height:48px;border-radius:50%;background:var(--paper);font-size:20px}
+.daynav button:disabled{opacity:.3}
+.daynav b{font-family:Jua,sans-serif;font-weight:400;font-size:22px;text-align:center}
+.rc{background:var(--paper);font-family:"Nanum Gothic Coding",monospace;font-size:14.5px;padding:26px 22px 30px;position:relative;filter:drop-shadow(0 6px 0 light-dark(#e2b520,#000));--z:radial-gradient(circle at 8px 0,transparent 7px,#000 7.5px) 0 0/16px 100%;mask:linear-gradient(#000,#000);-webkit-mask:none}
+.rc::before,.rc::after{content:"";position:absolute;left:0;right:0;height:10px;background:conic-gradient(from 135deg at top,var(--paper) 90deg,transparent 0) 0 0/16px 10px repeat-x}
+.rc::before{top:-10px;transform:rotate(180deg)}.rc::after{bottom:-10px}
+.rc .shop{text-align:center;font-family:Jua,sans-serif;font-size:28px}
+.rc .sub{text-align:center;color:var(--soft);margin-top:4px}
+.rc hr{border:0;border-top:2px dashed var(--line);margin:14px 0}
+.rc .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:3px 0}
+.rc .r span:first-child{overflow-wrap:anywhere}
+.rc .q{color:var(--soft);font-size:13px}
+.rc .meter{height:6px;background:var(--bar);border-radius:3px;margin:3px 0 7px;overflow:hidden}
+.rc .meter i{display:block;height:100%;background:var(--pink)}
+.rc .tot{font-weight:700;font-size:19px}
+.rc .thanks{text-align:center;margin-top:16px}
+.bc{height:46px;margin:16px auto 4px;max-width:240px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 13px)}
+.bcn{text-align:center;font-size:12.5px;color:var(--soft);letter-spacing:3px}
+.btns{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.btn{flex:1 1 140px;background:var(--paper);border-radius:14px;padding:12px 14px;font-size:16px}
+.btn.dk{background:var(--ink);color:var(--bg)}
+/* settings */
+.card{background:var(--paper);border-radius:18px;padding:18px;margin-top:14px}
+.card h3{margin:0 0 4px;font-size:18px}
+.card p{margin:0 0 12px;color:var(--soft);font-size:14px}
+label.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+label.sw input{width:24px;height:24px;accent-color:var(--pink)}
+input[type=text],textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+textarea{min-height:90px;font-family:"Nanum Gothic Coding",monospace;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--bar);border-radius:999px;padding:8px 14px;min-height:40px;font-size:16px}
+.chip.x::after{content:" ✕";color:var(--soft)}
+.addrow{display:flex;gap:8px;margin-top:12px}
+.addrow input{flex:1}
+.addrow button{background:var(--ink);color:var(--bg);border-radius:12px;padding:0 16px}
+.danger{color:#d23a1a}
+.guess{font-size:13px;color:var(--soft);margin-top:24px;text-align:center}
+/* tabbar */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;font-size:14px;color:var(--soft)}
+nav button i{font-style:normal;font-size:22px}
+nav button[aria-selected=true]{color:var(--ink);font-weight:700}
+nav button[aria-selected=true] i{transform:scale(1.15)}
+section[hidden]{display:none}
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet form{background:var(--paper);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:22px max(18px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px))}
+#sheet h2{margin:0 0 6px}
+#sheet p{margin:0 0 14px;color:var(--soft);font-size:15px}
+#sheet .chips{margin:14px 0 4px}
+#sheet .acts{display:flex;gap:10px;margin-top:16px}
+#sheet .acts button{flex:1;border-radius:14px;font-size:17px}
+#sheet .ok{background:var(--pink);color:#fff;font-family:Jua,sans-serif;font-size:20px}
+#sheet .cx{background:var(--bar)}
+#sheet .del{flex:0 0 auto;padding:0 14px;color:#d23a1a}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.times label{font-size:14px;color:var(--soft)}
+.times input{width:100%;font-size:16px;padding:10px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 12px 10px 18px;display:flex;gap:10px;align-items:center;z-index:45;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+#toast button{color:var(--pink);font-weight:700;min-height:36px;padding:0 8px}
+</style>
+</head>
+<body>
+<div id="splash" role="button" tabindex="0" aria-label="시작하기">
+  <div>
+    <div class="walk" aria-hidden="true"><span>👣</span><span>👣</span><span>👣</span></div>
+    <h1>발자국 영수증</h1>
+    <p>오늘 나는 어디에 얼마나 머물렀을까?</p>
+    <small>화면을 누르면 바로 시작해요</small>
+  </div>
+</div>
+
+<main id="app">
+  <section id="tab-today">
+    <header>
+      <h1>발자국 영수증</h1>
+      <p>도착할 때마다 콕 눌러 주세요. 머문 시간은 제가 세어 둘게요.</p>
+    </header>
+    <div id="nowBox"></div>
+    <button class="go" id="arrive">🐾 여기 도착했어요!</button>
+    <button class="leave" id="leave" hidden>여기서 나왔어요 (기록 멈추기)</button>
+    <h2>오늘 찍은 발자국</h2>
+    <ol class="list" id="todayList"></ol>
+  </section>
+
+  <section id="tab-receipt" hidden>
+    <div class="daynav">
+      <button id="prevDay" aria-label="이전 날">‹</button>
+      <b id="dayLabel"></b>
+      <button id="nextDay" aria-label="다음 날">›</button>
+    </div>
+    <div class="rc" id="receipt"></div>
+    <div class="btns">
+      <button class="btn dk" id="copyRc">영수증 글로 복사하기</button>
+    </div>
+  </section>
+
+  <section id="tab-settings" hidden>
+    <header><h1>설정</h1></header>
+    <div class="card">
+      <h3>영수증에 쓸 이름</h3>
+      <p>영수증 맨 위에 “○○의 하루”로 찍혀요.</p>
+      <input type="text" id="setName" maxlength="12" placeholder="예: 찌니" autocomplete="off">
+    </div>
+    <div class="card">
+      <h3>자주 가는 곳</h3>
+      <p>도착 버튼을 누르면 이 목록에서 바로 고를 수 있어요. 누르면 지워져요.</p>
+      <div class="chips" id="placeChips"></div>
+      <div class="addrow"><input type="text" id="newPlace" maxlength="16" placeholder="새 장소 이름" autocomplete="off"><button id="addPlace">추가</button></div>
+    </div>
+    <div class="card">
+      <label class="sw">시작 화면 보여 주기 <input type="checkbox" id="setSplash"></label>
+      <label class="sw">24시간제로 보기 <input type="checkbox" id="set24"></label>
+    </div>
+    <div class="card">
+      <h3>백업</h3>
+      <p>기록은 이 기기의 브라우저에만 저장돼요. 다른 기기로 옮기려면 복사해서 붙여 넣으세요.</p>
+      <div class="btns" style="margin-top:0"><button class="btn" id="copyBk">기록 복사하기</button><button class="btn" id="showRestore">붙여 넣어 되살리기</button></div>
+      <div id="restoreBox" hidden style="margin-top:12px"><textarea id="restoreTxt" aria-label="백업 붙여 넣기"></textarea><button class="btn dk" id="doRestore" style="width:100%;margin-top:8px">되살리기</button></div>
+    </div>
+    <div class="card">
+      <button class="danger" id="wipe">모든 기록 지우기</button>
+    </div>
+  </section>
+</main>
+
+<nav role="tablist">
+  <button role="tab" data-tab="today" aria-selected="true"><i>👣</i>오늘</button>
+  <button role="tab" data-tab="receipt" aria-selected="false"><i>🧾</i>영수증</button>
+  <button role="tab" data-tab="settings" aria-selected="false"><i>⚙️</i>설정</button>
+</nav>
+
+<div id="sheet" hidden>
+  <form id="sheetForm">
+    <h2 id="shTitle">어디에 도착했나요?</h2>
+    <p id="shSub">장소 이름을 적거나 아래에서 골라 주세요.</p>
+    <input type="text" id="shPlace" maxlength="16" placeholder="예: 동네 카페" autocomplete="off">
+    <div class="chips" id="shChips"></div>
+    <div class="times" id="shTimes" hidden>
+      <label>도착 <input type="time" id="shStart"></label>
+      <label>떠남 <input type="time" id="shEnd"></label>
+    </div>
+    <div class="acts">
+      <button type="button" class="del" id="shDel" hidden>삭제</button>
+      <button type="button" class="cx" id="shCancel">취소</button>
+      <button type="submit" class="ok" id="shOk">도착!</button>
+    </div>
+  </form>
+</div>
+<div id="toast" hidden><span id="toastMsg"></span><button id="toastUndo">되돌리기</button></div>
+
+<script>
+{
+const KEY='footprint-receipt-v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF={stays:[],places:['집','회사','학교','카페','식당','헬스장','친구네'],settings:{name:'',splash:true,h24:false}};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.stays))S=structuredClone(DEF);
+S.settings={...DEF.settings,...S.settings};if(!Array.isArray(S.places))S.places=[...DEF.places];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const todayKey=()=>dayKey(Date.now());
+const hm=t=>{const d=new Date(t);let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');if(S.settings.h24)return String(h).padStart(2,'0')+':'+m;return(h<12?'오전 ':'오후 ')+((h%12)||12)+':'+m};
+const dur=ms=>{const m=Math.floor(ms/60000);if(m<1)return'1분 미만';const h=Math.floor(m/60);return h?h+'시간'+(m%60?' '+m%60+'분':''):m+'분'};
+const clock=ms=>{const s=Math.floor(ms/1000);return[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
+const endOf=s=>s.end??Date.now();
+const live=()=>S.stays.find(s=>s.end==null);
+const ofDay=k=>S.stays.filter(s=>dayKey(s.start)===k).sort((a,b)=>a.start-b.start);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const WD='일월화수목금토';
+const dayLabel=k=>{const[y,m,d]=k.split('-').map(Number);const dt=new Date(y,m-1,d);return`${m}월 ${d}일 (${WD[dt.getDay()]})`+(k===todayKey()?' 오늘':'')};
+
+/* splash */
+const hideSplash=()=>{$('splash').hidden=true};
+if(!S.settings.splash)hideSplash();
+$('splash').addEventListener('click',hideSplash);
+$('splash').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hideSplash()}});
+
+/* tabs */
+let tab='today',rcDay=todayKey();
+const showTab=t=>{tab=t;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.tab===t);for(const n of['today','receipt','settings'])$('tab-'+n).hidden=n!==t;if(t==='receipt')drawReceipt();if(t==='settings')drawSettings();scrollTo(0,0)};
+for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>showTab(b.dataset.tab));
+
+/* today */
+function drawToday(){
+  const l=live(),list=ofDay(todayKey());
+  $('nowBox').innerHTML=l?`<div class="now"><div class="lbl">지금 머무는 곳</div><div class="place">${esc(l.place)}</div><div class="timer" id="tick">${clock(Date.now()-l.start)}</div><div class="since">${hm(l.start)}에 도착 <span class="blink live">●</span> 세는 중</div></div>`
+   : list.length?'':`<div class="empty"><div class="big">👣</div><b>아직 기록이 없어요</b><span>오늘의 첫 발자국을 남겨 보세요</span></div>`;
+  $('leave').hidden=!l;
+  $('arrive').textContent=l?'🐾 다른 곳에 도착했어요!':'🐾 여기 도착했어요!';
+  $('todayList').innerHTML=list.length?[...list].reverse().map(s=>`<li data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.place)} 고치기"><span class="t">${hm(s.start)}</span><span class="p">${esc(s.place)}</span><span class="d${s.end==null?' live':''}">${s.end==null?'머무는 중':dur(s.end-s.start)}</span></li>`).join('')
+   :`<li><span></span><span class="p" style="color:var(--soft)">아직 비어 있어요</span><span></span></li>`;
+}
+$('todayList').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)openEdit(li.dataset.id)});
+$('todayList').addEventListener('keydown',e=>{const li=e.target.closest('li[data-id]');if(li&&e.key==='Enter')openEdit(li.dataset.id)});
+setInterval(()=>{const l=live(),t=$('tick');if(l&&t)t.textContent=clock(Date.now()-l.start);if(l&&tab==='receipt'&&rcDay===todayKey()&&Date.now()%30000<1000)drawReceipt()},1000);
+
+/* sheet */
+let mode=null,editId=null;
+function chips(){const used=[...new Set(S.stays.slice().reverse().map(s=>s.place))];const all=[...new Set([...used.slice(0,4),...S.places])].slice(0,12);$('shChips').innerHTML=all.map(p=>`<button type="button" class="chip">${esc(p)}</button>`).join('')}
+$('shChips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;$('shPlace').value=c.textContent;if(mode==='arrive')commit()});
+const toTime=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const fromTime=(base,v)=>{const d=new Date(base);const[h,m]=v.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()};
+function openArrive(){mode='arrive';editId=null;$('shTitle').textContent='어디에 도착했나요?';$('shSub').textContent='장소 이름을 적거나 아래에서 골라 주세요.';$('shPlace').value='';$('shTimes').hidden=true;$('shDel').hidden=true;$('shOk').textContent='도착!';chips();$('sheet').hidden=false;setTimeout(()=>$('shPlace').focus(),50)}
+function openEdit(id){const s=S.stays.find(x=>x.id===id);if(!s)return;mode='edit';editId=id;$('shTitle').textContent='발자국 고치기';$('shSub').textContent='이름이나 시간을 바꿀 수 있어요.';$('shPlace').value=s.place;$('shTimes').hidden=false;$('shStart').value=toTime(s.start);$('shEnd').value=s.end==null?'':toTime(s.end);$('shEnd').disabled=s.end==null;$('shDel').hidden=false;$('shOk').textContent='저장';chips();$('sheet').hidden=false}
+const close=()=>{$('sheet').hidden=true;mode=null};
+$('shCancel').addEventListener('click',close);
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
+function commit(){
+  const place=$('shPlace').value.trim();if(!place){$('shPlace').focus();return}
+  if(mode==='arrive'){const now=Date.now(),l=live();if(l)l.end=now;S.stays.push({id:uid(),place,start:now,end:null})}
+  else{const s=S.stays.find(x=>x.id===editId);if(s){s.place=place;if($('shStart').value)s.start=fromTime(s.start,$('shStart').value);if(s.end!=null&&$('shEnd').value){let e=fromTime(s.start,$('shEnd').value);if(e<s.start)e+=864e5;s.end=e}}}
+  save();close();drawAll();
+}
+$('sheetForm').addEventListener('submit',e=>{e.preventDefault();commit()});
+let undo=null,tt;
+function toast(msg,fn){$('toastMsg').textContent=msg;undo=fn;$('toastUndo').hidden=!fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)}
+$('toastUndo').addEventListener('click',()=>{if(undo){undo();undo=null;save();drawAll()}$('toast').hidden=true});
+$('shDel').addEventListener('click',()=>{const i=S.stays.findIndex(x=>x.id===editId);if(i<0)return;const[r]=S.stays.splice(i,1);save();close();drawAll();toast(`‘${r.place}’ 발자국을 지웠어요`,()=>S.stays.splice(i,0,r))});
+$('arrive').addEventListener('click',openArrive);
+$('leave').addEventListener('click',()=>{const l=live();if(!l)return;l.end=Date.now();save();drawAll();toast(`${l.place}에서 ${dur(l.end-l.start)} 머물렀어요`,()=>{l.end=null})});
+
+/* receipt */
+function summary(k){
+  const list=ofDay(k),g=new Map();
+  for(const s of list){const ms=endOf(s)-s.start;const o=g.get(s.place)||{place:s.place,n:0,ms:0};o.n++;o.ms+=ms;g.set(s.place,o)}
+  const items=[...g.values()].sort((a,b)=>b.ms-a.ms);const total=items.reduce((a,b)=>a+b.ms,0);
+  return{list,items,total};
+}
+function drawReceipt(){
+  const k=rcDay,{list,items,total}=summary(k),name=S.settings.name.trim();
+  $('dayLabel').textContent=dayLabel(k);$('nextDay').disabled=k>=todayKey();
+  const no=k.replace(/-/g,'')+'-'+String(list.length).padStart(3,'0');
+  const max=items[0]?.ms||1;
+  $('receipt').innerHTML=`<div class="shop">${name?esc(name)+'의 하루':'발자국 영수증'}</div><div class="sub">${esc(dayLabel(k).replace(' 오늘',''))} · 발자국 ${list.length}개</div><hr>`+
+   (items.length?items.map(o=>`<div class="r"><span>${esc(o.place)} <span class="q">×${o.n}</span></span><span>${dur(o.ms)}</span></div><div class="meter"><i style="width:${Math.max(3,o.ms/max*100)}%"></i></div>`).join('')
+   +`<hr><div class="r tot"><span>합계</span><span>${dur(total)}</span></div><div class="r"><span>첫 발자국</span><span>${hm(list[0].start)}</span></div><div class="r"><span>마지막 발자국</span><span>${list.at(-1).end==null?'머무는 중':hm(list.at(-1).end)}</span></div><div class="r"><span>가장 오래 머문 곳</span><span>${esc(items[0].place)}</span></div>`
+   :`<div style="text-align:center;padding:18px 0;color:var(--soft)">이날은 찍힌 발자국이 없어요</div>`)+
+   `<hr><div class="thanks">오늘도 수고했어요 👣</div><div class="bc" aria-hidden="true"></div><div class="bcn">No. ${no}</div>`;
+}
+const shift=n=>{const[y,m,d]=rcDay.split('-').map(Number);const k=dayKey(new Date(y,m-1,d+n));if(k<=todayKey()){rcDay=k;drawReceipt()}};
+$('prevDay').addEventListener('click',()=>shift(-1));$('nextDay').addEventListener('click',()=>shift(1));
+async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);toast(ok)}catch(e){toast('복사가 막혔어요. 길게 눌러 직접 복사해 주세요')}}
+$('copyRc').addEventListener('click',()=>{const{list,items,total}=summary(rcDay),name=S.settings.name.trim();
+  const lines=[`🧾 ${name?name+'의 하루':'발자국 영수증'}`,dayLabel(rcDay).replace(' 오늘',''),'------------------',...items.map(o=>`${o.place} ×${o.n}  ${dur(o.ms)}`),'------------------',`합계  ${dur(total)}`,`발자국 ${list.length}개`];copy(lines.join('\n'),'영수증을 복사했어요')});
+
+/* settings */
+function drawSettings(){$('setName').value=S.settings.name;$('setSplash').checked=S.settings.splash;$('set24').checked=S.settings.h24;$('placeChips').innerHTML=S.places.map((p,i)=>`<button class="chip x" data-i="${i}" aria-label="${esc(p)} 지우기">${esc(p)}</button>`).join('')||'<span style="color:var(--soft)">비어 있어요</span>'}
+$('setName').addEventListener('input',e=>{S.settings.name=e.target.value;save()});
+$('setSplash').addEventListener('change',e=>{S.settings.splash=e.target.checked;save()});
+$('set24').addEventListener('change',e=>{S.settings.h24=e.target.checked;save();drawToday()});
+$('placeChips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const i=+c.dataset.i,[r]=S.places.splice(i,1);save();drawSettings();toast(`‘${r}’을(를) 뺐어요`,()=>{S.places.splice(i,0,r)})});
+const addP=()=>{const v=$('newPlace').value.trim();if(v&&!S.places.includes(v)){S.places.push(v);save()}$('newPlace').value='';drawSettings()};
+$('addPlace').addEventListener('click',addP);$('newPlace').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addP()}});
+$('copyBk').addEventListener('click',()=>copy(JSON.stringify(S),'기록을 복사했어요'));
+$('showRestore').addEventListener('click',()=>{$('restoreBox').hidden=!$('restoreBox').hidden});
+$('doRestore').addEventListener('click',()=>{try{const d=JSON.parse($('restoreTxt').value);if(!Array.isArray(d.stays))throw 0;const old=S;S={...structuredClone(DEF),...d,settings:{...DEF.settings,...d.settings}};save();$('restoreTxt').value='';$('restoreBox').hidden=true;drawAll();toast('기록을 되살렸어요',()=>{S=old})}catch(e){toast('붙여 넣은 내용을 읽지 못했어요')}});
+let wipeArm=0;
+$('wipe').addEventListener('click',()=>{if(Date.now()-wipeArm>4000){wipeArm=Date.now();$('wipe').textContent='정말 지울까요? 한 번 더 누르세요';setTimeout(()=>$('wipe').textContent='모든 기록 지우기',4000);return}const old=S.stays;S.stays=[];save();$('wipe').textContent='모든 기록 지우기';wipeArm=0;drawAll();toast('모든 기록을 지웠어요',()=>{S.stays=old})});
+
+function drawAll(){drawToday();if(tab==='receipt')drawReceipt();if(tab==='settings')drawSettings()}
+const h=window.claude?.hot;
+const start=d=>{if(d?.tab){if(d.splashHidden)hideSplash();rcDay=d.rcDay||rcDay;showTab(d.tab)}drawAll()};
+h?.snapshot?.(()=>({tab,rcDay,splashHidden:$('splash').hidden}));
+h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
